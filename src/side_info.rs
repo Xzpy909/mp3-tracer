@@ -1,6 +1,6 @@
 //! The part of a frame that tells how to read its main data.
 
-use crate::bands::{Bands, Blocks, LINES};
+use crate::bands::{Bands, Blocks, LINES, MAX_BANDS};
 use crate::bit_reader::BitReader;
 use crate::header::{Header, Version};
 
@@ -97,9 +97,8 @@ impl Granule {
         let mut tables = [0; 3];
         let mut window_gains = [0; 3];
         let mut is_valid = paired_lines <= LINES;
-        let bands;
-        let region_starts;
-        if bits.read_flag() {
+        // How many bands the first region has, and how many the first two have together.
+        let region_bands = if bits.read_flag() {
             let block_type = bits.read(2);
             mixed = bits.read_flag();
             for table in &mut tables[..2] {
@@ -115,22 +114,19 @@ impl Granule {
                 2 => blocks = Blocks::Short,
                 _ => window = Window::Stop,
             }
-            bands = Bands::new(header.rate_index, blocks);
             // There are only two regions, and the first one has a fixed size.
             let first_region = if blocks == Blocks::Short { 9 } else { 8 };
-            region_starts = [bands.start(first_region), LINES];
+            [first_region, MAX_BANDS]
         } else {
             for table in &mut tables {
                 *table = bits.read(5) as u8;
             }
             let first_region = bits.read(4) as usize + 1;
             let second_region = bits.read(3) as usize + 1;
-            bands = Bands::new(header.rate_index, blocks);
-            region_starts = [
-                bands.start(first_region),
-                bands.start(first_region + second_region),
-            ];
-        }
+            [first_region, first_region + second_region]
+        };
+        let bands = Bands::new(header.rate_index, blocks);
+        let region_starts = region_bands.map(|count| bands.start(count));
 
         // In MPEG-2, the scale factors tell about the pre-emphasis.
         let preemphasis = is_mpeg1 && bits.read_flag();
