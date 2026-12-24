@@ -1,0 +1,18 @@
+[package]
+name = "mp3-tracer"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "An MP3 decoder in pure Rust, with no dependencies and no unsafe code."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Xzpy909/mp3-tracer"
+keywords = ["mp3", "audio", "decoder", "mpeg"]
+categories = ["multimedia::audio"]
+exclude = [".github", "CLAUDE.md"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[profile.test]
+opt-level = 2
